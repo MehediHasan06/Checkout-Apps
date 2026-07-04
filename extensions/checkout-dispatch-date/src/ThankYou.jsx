@@ -13,13 +13,10 @@ function Extension() {
     return null
   }
 
-  const defaultText =
-    'Based on your order we estimate your dispatch date will be {eta}'
-  const bannerText = String(
-    shopify.settings.value.banner_text || defaultText,
-  ).replace('{eta}', eta.value)
-
-  console.log('attributes -----', attributes, bannerText)
+  const customText = shopify.settings.value.banner_text
+  const bannerText = customText
+    ? String(customText).replace('{eta}', eta.value)
+    : shopify.i18n.translate('dispatchEstimate', { eta: eta.value })
 
   return (
     <s-banner tone='success'>

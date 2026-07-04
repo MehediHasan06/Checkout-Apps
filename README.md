@@ -1,156 +1,112 @@
-# Shopify App Template - Extension Only
+# Checkout Apps
 
-This is a template for building a [Shopify app](https://shopify.dev/docs/apps/getting-started) using [Preact](https://preactjs.com/) and [Vite](https://vite.dev/). It uses Shopify's [Direct API access](https://shopify.dev/docs/api/app-home#direct-api-access) and [App Bridge](https://shopify.dev/docs/api/app-bridge) to make authenticated calls to the Shopify Admin API directly from the browser — no server required.
+A collection of [Shopify checkout UI extensions](https://shopify.dev/docs/api/checkout-ui-extensions) built with [Preact](https://preactjs.com/) and served through a single embedded Shopify app. Each extension lives in its own directory under [`extensions/`](./extensions) and is deployed together as part of the same app.
 
-Rather than cloning this repo, follow the [Quick Start steps](#quick-start) below.
+This repo is set up to grow: **Dispatch Date** is the first extension, and more checkout/admin extensions will be added alongside it over time.
 
-## Quick start
+## Extensions
 
-### Prerequisites
+| Extension | Type | Targets | Description |
+| --- | --- | --- | --- |
+| [`checkout-dispatch-date`](./extensions/checkout-dispatch-date) | Checkout UI extension | `purchase.checkout.block.render`, `purchase.thank-you.block.render` | Shows the customer an estimated dispatch date banner during checkout and on the Thank You page. |
+| [`app-home`](./extensions/app-home) | Admin UI extension | `admin.app.home.render` | The embedded admin home surface for the app. |
 
-Before you begin, you'll need to [download and install the Shopify CLI](https://shopify.dev/docs/apps/tools/cli/getting-started) if you haven't already.
+> More extensions will be listed here as they are added.
 
-### Setup
+### Dispatch Date
 
-```shell
-shopify app init --template=https://github.com/Shopify/shopify-app-template-extension-only
+The Dispatch Date extension renders a success banner that tells the customer when to expect their order to be dispatched.
+
+**How it works:**
+
+- It reads an order/checkout **attribute** named `ETA`. This value is expected to be set upstream (for example by a cart attribute, a Shopify Function, or another app).
+- If no `ETA` attribute is present, the extension renders nothing — it stays out of the way.
+- When `ETA` is present, it renders an `s-banner` with the dispatch message on both the **checkout** and the **Thank You / order status** pages.
+
+**Merchant configuration:**
+
+The banner copy is configurable per-merchant through the extension settings. A single setting is exposed:
+
+| Setting key | Type | Description |
+| --- | --- | --- |
+| `banner_text` | `single_line_text_field` | The banner message. Use `{eta}` as a placeholder — it is replaced with the value of the `ETA` attribute. |
+
+If the merchant leaves the setting blank, it falls back to the default:
+
+> Based on your order we estimate your dispatch date will be `{eta}`
+
+**Source:**
+
+- [`src/Checkout.jsx`](./extensions/checkout-dispatch-date/src/Checkout.jsx) — renders in the checkout flow.
+- [`src/ThankYou.jsx`](./extensions/checkout-dispatch-date/src/ThankYou.jsx) — renders on the Thank You / order status page.
+
+## Project structure
+
+```
+.
+├── extensions/
+│   ├── checkout-dispatch-date/   # Dispatch date banner (checkout + thank you)
+│   │   ├── src/
+│   │   │   ├── Checkout.jsx
+│   │   │   └── ThankYou.jsx
+│   │   ├── locales/              # Translations (en, fr)
+│   │   └── shopify.extension.toml
+│   └── app-home/                 # Embedded admin home surface
+├── shopify.app.toml              # App configuration
+└── package.json                  # Workspace root
 ```
 
-### Local Development
+Extensions are managed as [workspaces](https://docs.npmjs.com/cli/using-npm/workspaces) (`extensions/*`), so each one keeps its own `package.json` and dependencies.
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org/) and a package manager (this repo uses [pnpm](https://pnpm.io/)).
+- The [Shopify CLI](https://shopify.dev/docs/apps/tools/cli/getting-started).
+- A [development store](https://shopify.dev/docs/apps/tools/development-stores) with checkout extensibility available.
+
+## Local development
+
+Start the app and all of its extensions in dev mode:
 
 ```shell
-shopify app dev
+pnpm run dev
+# or: shopify app dev
 ```
 
-Press P to open the URL to your app. Once you click install, you can start development.
+Press `P` to open the app URL. The CLI logs into your account, connects to the app, provides environment variables, syncs remote config, and creates a tunnel so you can preview extensions live in a checkout.
 
-Local development is powered by [Shopify CLI](https://shopify.dev/docs/apps/build/cli-for-apps/test-apps-locally). It logs into your account, connects to an app, provides environment variables, updates remote config, creates a tunnel and provides commands to generate extensions.
+## Adding a new extension
 
-## How it works
-
-### Authentication
-
-This template uses [Shopify managed installation](https://shopify.dev/docs/apps/build/authentication-authorization/app-installation). Shopify handles the OAuth flow and app installation automatically. Once installed, the app is fully embedded in the Shopify Admin.
-
-### Querying data
-
-This template uses [Direct API access](https://shopify.dev/docs/api/app-home#direct-api-access) — the Shopify Admin API is called directly from the browser using App Bridge. No server-side code is needed.
-
-This template comes pre-configured with examples of querying data using GraphQL with direct API access, and using [metaobjects](https://shopify.dev/docs/apps/custom-data/metaobjects) to store and retrieve structured app data — see [/shared/models/faq.ts](./shared/models/faq.ts).
-
-### App Bridge
-
-[App Bridge](https://shopify.dev/docs/api/app-bridge) is loaded automatically in embedded apps.
-
-### Polaris Web Components
-
-This template uses [Polaris Web Components](https://shopify.dev/docs/api/app-home/web-components) — the native custom element version of Polaris that works in any framework (including Preact). No additional package installation is required as they are provided automatically in the Shopify Admin iframe.
-
-## GraphQL Codegen
-
-This template is pre-configured with [GraphQL Codegen](https://the-guild.dev/graphql/codegen) to generate TypeScript types from your GraphQL queries.
-
-To regenerate types after updating queries:
+Generate a new extension into the `extensions/` directory using the Shopify CLI:
 
 ```shell
-npm run codegen
+pnpm run generate
+# or: shopify app generate extension
 ```
 
-To watch for changes:
-
-```shell
-npm run codegen:watch
-```
+Follow the prompts to pick an extension type and target. Once created, add it to the [Extensions](#extensions) table above and document any merchant settings or required attributes.
 
 ## Build
 
-Build the app by running:
-
-Using npm:
-
-```shell
-npm run build
-```
-
-Using yarn:
-
-```shell
-yarn build
-```
-
-Using pnpm:
-
 ```shell
 pnpm run build
+# or: shopify app build
 ```
 
-## Shopify Dev MCP
+## Deploy
 
-This template is configured with the Shopify Dev MCP. This instructs [Cursor](https://cursor.com/), [GitHub Copilot](https://github.com/features/copilot), [Claude Code](https://claude.com/product/claude-code), and [Google Gemini CLI](https://github.com/google-gemini/gemini-cli) to use the Shopify Dev MCP.
+Deploy all extensions in the app together:
 
-For more information on the Shopify Dev MCP please read [the documentation](https://shopify.dev/docs/apps/build/devmcp).
-
-## Metafields and Metaobjects
-
-This template uses [metaobjects](https://shopify.dev/docs/apps/custom-data/metaobjects) and [metafields](https://shopify.dev/docs/apps/custom-data/metafields) to store structured app data without a custom database.
-
-### Metaobject: FAQ
-
-The template defines a `faq` metaobject type for storing FAQ entries. Each FAQ has a question, answer, a flag to control visibility on the FAQ page, and optional product associations.
-
-Defined in `shopify.app.toml`:
-
-```toml
-[metaobjects.app.faq]
-name = "FAQ"
-
-[metaobjects.app.faq.fields.question]
-name = "Question"
-type = "single_line_text_field"
-required = true
-
-[metaobjects.app.faq.fields.answer]
-name = "Answer"
-type = "multi_line_text_field"
-required = true
-
-[metaobjects.app.faq.fields.show_on_faq_page]
-name = "Show on FAQ page"
-type = "boolean"
-
-[metaobjects.app.faq.fields.products]
-name = "Products"
-type = "list.product_reference"
+```shell
+pnpm run deploy
+# or: shopify app deploy
 ```
-
-### Metafield: Product FAQ
-
-A metafield definition links individual products to a FAQ metaobject entry, allowing merchants to associate a FAQ with specific products.
-
-```toml
-[product.metafields.app.faq]
-name = "FAQ"
-description = "FAQ for this product"
-type = "metaobject_reference<$app:faq>"
-access.admin = "merchant_read_write"
-```
-
-These definitions are automatically synced to Shopify when you run `shopify app dev` or `shopify app deploy`. See [/shared/models/faq.ts](./shared/models/faq.ts) for the client-side model that reads and writes these metaobjects via the Admin GraphQL API.
 
 ## Resources
 
-Preact & Vite:
-
-- [Preact docs](https://preactjs.com/guide/v10/getting-started)
-- [Vite docs](https://vite.dev/)
-
-Shopify:
-
-- [Intro to Shopify apps](https://shopify.dev/docs/apps/getting-started)
-- [Direct API access](https://shopify.dev/docs/api/app-home#direct-api-access)
+- [Checkout UI extensions overview](https://shopify.dev/docs/api/checkout-ui-extensions)
+- [Extension targets](https://shopify.dev/docs/api/checkout-ui-extensions/targets)
+- [UI components](https://shopify.dev/docs/api/checkout-ui-extensions/components)
+- [Localizing UI extensions](https://shopify.dev/docs/apps/checkout/best-practices/localizing-ui-extensions)
 - [Shopify CLI](https://shopify.dev/docs/apps/tools/cli)
-- [App Bridge](https://shopify.dev/docs/api/app-bridge)
-- [Polaris Web Components](https://shopify.dev/docs/api/app-home/web-components)
-- [Metaobjects](https://shopify.dev/docs/apps/custom-data/metaobjects)
-- [App extensions](https://shopify.dev/docs/apps/app-extensions/list)
-- [Shopify Functions](https://shopify.dev/docs/api/functions)
+- [Preact docs](https://preactjs.com/guide/v10/getting-started)
