@@ -1,0 +1,22 @@
+api_version = "2026-04"
+
+[[extensions]]
+name = "checkout-dispatch-date"
+handle = "checkout-dispatch-date"
+type = "ui_extension"
+uid = "e6945f7a-4544-d4f6-275e-49069d92ad3694fc8f2a"
+
+[[extensions.targeting]]
+module = "./src/Checkout.jsx"
+target = "purchase.checkout.block.render"
+
+[[extensions.targeting]]
+module = "./src/ThankYou.jsx"
+target = "purchase.thank-you.block.render"
+
+[extensions.settings]
+[[extensions.settings.fields]]
+key = "banner_text"
+type = "single_line_text_field"
+name = "Banner text"
+description = "Use {eta} as a placeholder for the dispatch date"
